@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b16">
+  <meta name="description" content="MASTER PRO AI — análise estatística experimental de roleta.">
+  <title>MASTER PRO AI</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/icons/icon-192.png">
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <strong>MASTER PRO <span>AI</span></strong>
+      </div>
+      <div class="connection" id="connectionStatus"><i></i> Conectando</div>
+    </header>
+
+    <main class="layout">
+
+      <!-- TELA PRINCIPAL: palpites + entrada + teclado, tudo junto -->
+      <section class="cockpit panel" aria-label="Registro rápido e palpites">
+        <div class="entry-heading">
+          <div><p class="eyebrow">REGISTRO RÁPIDO</p><h2>Qual número saiu?</h2></div>
+          <span class="entry-hint">Roleta europeia · 0–36</span>
+        </div>
+        <div class="entry-row">
+          <div class="number-box">
+            <div class="number-display" id="numberDisplay" aria-live="polite">—</div>
+            <button type="button" class="clear-btn" id="clearSelection" aria-label="Limpar número">✕</button>
+          </div>
+          <div class="recent-wrap"><span class="mini-label">ÚLTIMOS GIROS DA SESSÃO</span><div class="recent-strip" id="recentStrip" aria-label="Últimos resultados"></div></div>
+        </div>
+        <div class="pad" id="numberPad" aria-label="Teclado numérico">
+          <button type="button" class="key" data-digit="1">1</button><button type="button" class="key" data-digit="2">2</button><button type="button" class="key" data-digit="3">3</button>
+          <button type="button" class="key" data-digit="4">4</button><button type="button" class="key" data-digit="5">5</button><button type="button" class="key" data-digit="6">6</button>
+          <button type="button" class="key" data-digit="7">7</button><button type="button" class="key" data-digit="8">8</button><button type="button" class="key" data-digit="9">9</button>
+          <button type="button" class="key key-del" id="backspaceNumber" aria-label="Apagar último dígito">⌫</button><button type="button" class="key key-zero" data-digit="0">0</button><button type="button" class="key key-ok" id="saveNumber" disabled aria-label="Inserir resultado">✓</button>
+        </div>
+        <p class="msg" id="entryMessage" role="status">Digite o número que saiu.</p>
+        <div class="sug-head"><h2>Palpites <em>cor · paridade · alto/baixo</em></h2><span>base histórica</span></div>
+        <p class="edge-summary" id="edgeSummary" role="status">Calculando desempenho frente ao acaso…</p>
+        <div class="sug-grid" id="suggestionsGrid"><article class="sug-card sug-empty"><small>PALPITES</small><strong>—</strong><span>Carregando…</span></article></div>
+        <p class="fineprint">Cor, paridade e alto/baixo: cada uma tem ~48,6% de chance por giro (o zero perde todas). A barra mede consistência da análise, não a chance de acertar. Cada giro é independente.</p>
+      </section>
+
+      <!-- DETALHES: rolar para ver -->
+      <div class="details">
+
+        <section class="panel" id="learningWarning" hidden>
+          <p class="warning">
+            Tabela de aprendizado não encontrada. Rode o arquivo
+            <code>supabase/setup-aprendizado.sql</code> no SQL Editor do Supabase.
+            Enquanto isso, o aprendizado adaptativo fica indisponível; a análise descritiva continua funcionando.
+          </p>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ANÁLISE</p>
+              <h2>Resumo estatístico</h2>
+            </div>
+            <span class="subtle" id="summaryWindow">—</span>
+          </div>
+
+          <div class="analysis-grid">
+            <div class="analysis-block">
+              <h3>Mais frequentes</h3>
+              <div id="hotNumbers" class="rank-list"></div>
+            </div>
+
+            <div class="analysis-block">
+              <h3>Mais atrasados</h3>
+              <div id="coldNumbers" class="rank-list"></div>
+            </div>
+
+            <div class="analysis-block">
+              <h3>Cor</h3>
+              <div id="colorStats" class="distribution"></div>
+            </div>
+
+            <div class="analysis-block">
+              <h3>Paridade e faixa</h3>
+              <div id="rangeStats" class="distribution"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">VERIFICAÇÃO</p>
+              <h2>Teste de viés da roleta</h2>
+            </div>
+            <span class="tag">ESTATÍSTICA</span>
+          </div>
+          <div id="biasPanel" class="bias-panel"><div class="bias-empty">Aguardando giros.</div></div>
+          <p class="fineprint">Compara vermelho×preto, par×ímpar e baixo×alto (sem contar o zero) com o 50/50 esperado. Só um desvio significativo (|z| ≥ 3) justificaria confiar no histórico.</p>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">LINHA DO TEMPO</p>
+              <h2>Últimos resultados</h2>
+            </div>
+            <button class="btn-small" id="refreshData" type="button">Atualizar</button>
+          </div>
+
+          <div id="recentResults" class="recent-results"></div>
+          <p class="fineprint" id="updatedAt">—</p>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SESSÃO</p>
+              <h2>Dados do sistema</h2>
+            </div>
+          </div>
+
+          <div class="session-toolbar">
+            <span class="session-id" id="currentSessionLabel">ID —</span>
+            <button class="btn-new-session" id="newSession" type="button">＋ Nova sessão</button>
+          </div>
+          <p class="session-note">Cada sessão usa somente os giros que você registrar nela. As sessões anteriores permanecem arquivadas no banco.</p>
+          <div class="stats-grid">
+            <article class="stat-card">
+              <small>TOTAL NO BANCO</small>
+              <strong id="statTotal">—</strong>
+            </article>
+            <article class="stat-card">
+              <small>NESTA SESSÃO</small>
+              <strong id="statSession">0</strong>
+            </article>
+            <article class="stat-card">
+              <small>ÚLTIMO</small>
+              <strong id="statLast">—</strong>
+              <span id="statLastMeta">—</span>
+            </article>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <footer>MASTER PRO AI · motor adaptativo · v6.4</footer>
+  </div>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/supabase.js"></script>
+  <script src="./assets/js/analysis.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>
